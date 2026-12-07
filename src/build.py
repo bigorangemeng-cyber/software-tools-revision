@@ -176,6 +176,7 @@ def page(title, body, active=None, wide=False, side=True, lab_active=None):
     <a href="all.html">{bi("All-in-one", "全文", "ui")}</a>
     <a class="nav-print" href="print.html">{bi("Print pack", "复习资料打印包", "ui")}</a>
   </nav>
+  <button class="sk-open" type="button" data-sk-open aria-label="Search (Ctrl+K)"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{bi("Search", "搜索", "ui")}<kbd class="sk-kbd">Ctrl K</kbd></button>
   <div class="langs" role="group" aria-label="language">
     <button data-mode="zh" type="button">中文</button><button data-mode="both" type="button">对照</button><button data-mode="en" type="button">EN</button>
   </div>
@@ -239,6 +240,17 @@ def concept_html(d, en, zh, code, here_week):
         rel += f'<div class="rel-row"><span class="rel-k">{bi("See also", "相关")}</span>{"".join(chip(s, here_week) for s in see)}</div>'
     if back:
         rel += f'<div class="rel-row"><span class="rel-k">{bi("Referenced by", "被引用")}</span>{"".join(chip(s, here_week) for s in back)}</div>'
+    labs = LAB_REFS.get(d["id"], [])
+    if labs:
+        rel += (f'<div class="rel-row"><span class="rel-k">{bi("Practised in lab", "实验中练习")}</span>'
+                + "".join(f'<a class="chip m-lab" href="{lab_href(n, p["id"])}" title="Lab {n}"><span class="cw">L{n}</span>'
+                          f'<b>{esc(p["t_en"])}</b><small class="l-zh">{esc(p["t_zh"])}</small></a>' for n, p in labs)
+                + '</div>')
+    qs = QUIZ_REFS.get(d["id"], [])
+    if qs:
+        rel += (f'<div class="rel-row"><span class="rel-k">{bi("Practice questions", "自测题")}</span>'
+                + "".join(f'<a class="chip qchip" href="quiz.html#q-{i}" title="practice question {i + 1}">✅ <b>Q{i + 1}</b></a>' for i in qs)
+                + '</div>')
     rel = f'<footer class="rel">{rel}</footer>' if rel else ""
     ex = f'<span class="badge exam">{bi("exam focus", "重点")}</span>' if d["exam"] else ""
     ex += lab_badge(d)
@@ -494,6 +506,93 @@ def commands_page():
     return page("Commands 命令速查 · Software Tools", body)
 
 
+# ---------------------------------------------------------------- search index (Ctrl+K)
+def plain(text):
+    """Markup source -> plain text for the search index."""
+    if not text:
+        return ""
+    t = textwrap.dedent(text)
+
+    def lab(m):
+        cid, label = m.group(1), m.group(2)
+        if label:
+            return label
+        d = M.BY_ID.get(cid)
+        return d["t_en"] if d else cid
+    t = re.sub(r"\[\[([\w-]+)(?:\|([^\]]+))?\]\]", lab, t)
+    t = t.replace("```", " ").replace("**", "").replace("`", "")
+    t = re.sub(r"^\s*(?:[-!|]|##)\s*", "", t, flags=re.M)
+    t = t.replace("|", " ")
+    t = re.sub(r"(?<!\S)[:-]{3,}(?!\S)", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def clip(t, n):
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + " …"
+
+
+def search_index():
+    ix = []
+
+    def add(kind, en, zh, h, w=None, m=None, body="", code="", tag="", star=False):
+        e = {"k": kind, "e": en, "z": zh, "h": h}
+        if w is not None:
+            e["w"] = w
+        if m:
+            e["m"] = m
+        if body:
+            e["b"] = body
+        if code:
+            e["c"] = code
+        if tag:
+            e["t"] = tag
+        if star:
+            e["s"] = 1
+        ix.append(e)
+    for h, en, zh in (("index.html", "Home", "首页"), ("mindmap.html", "Mind map", "思维导图"),
+                      ("labs.html", "Labs board", "实验板块"), ("quiz.html", "Practice questions / mock exam", "自测题库 / 模拟考试"),
+                      ("glossary.html", "Glossary", "术语表"), ("commands.html", "Command cheatsheet", "命令速查表"),
+                      ("all.html", "All-in-one page", "全文单页"), ("print.html", "Revision print pack", "复习资料打印包"),
+                      ("index.html#about", "About & disclaimer", "关于与声明")):
+        add("page", en, zh, h)
+    for n in sorted(M.WEEKS):
+        w = M.WEEKS[n]
+        q_en, q_zh = QUESTION[n]
+        add("week", f"W{n} {w['en']}", w["zh"], f"{w['slug']}.html", n, w["module"],
+            clip(f"{q_en} {q_zh} {plain(w['sum_en'])} {plain(w['sum_zh'])}", 400))
+        if w["recap_en"] or w["recap_zh"]:
+            add("week", f"W{n} exam checklist", f"第 {n} 讲考点速记", f"{w['slug']}.html#recap-{n}", n, w["module"],
+                clip(plain(w["recap_en"]) + " " + plain(w["recap_zh"]), 700), star=True)
+        for i, sec in enumerate(w["sections"], 1):
+            se, sz = SECTION.get((n, sec["id"]), ("", ""))
+            add("sec", sec["en"], sec["zh"], f"{w['slug']}.html#s-{n}-{sec['id']}", n, w["module"],
+                clip(f"{se} {sz}", 300), code=f"{n}.{i}")
+    for d in M.CONCEPTS:
+        w = M.WEEKS[d["week"]]
+        body = plain(d["en"]) + " " + plain(d["zh"]) + " " + re.sub(r"\s+", " ", textwrap.dedent(d["code"]))
+        add("concept", d["t_en"], d["t_zh"], href(d["id"]), d["week"], w["module"], clip(body, 1400),
+            CODE[d["id"]], star=d["exam"])
+    for x in M.CMDS:
+        h = href(x["cid"]) if x["cid"] in M.BY_ID else f"commands.html"
+        add("cmd", x["name"], plain(x["zh"]), h, x["week"], M.WEEKS[x["week"]]["module"], plain(x["en"]))
+    for n in sorted(LABS):
+        L = LABS[n]
+        mod = M.WEEKS[n]["module"]
+        add("lab", f"Lab {n}: {L['en']}", L["zh"], lab_href(n), n, mod,
+            clip(f"{L['goal_en']} {L['goal_zh']} {plain(L['exam_en'])} {plain(L['exam_zh'])} {plain(L['pit_en'])} {plain(L['pit_zh'])}", 1000))
+        for p in L["parts"]:
+            body = " ".join(plain(p[k]) for k in ("en", "zh", "sol_en", "sol_zh")) + " " + re.sub(r"\s+", " ", p["code"] + " " + p["sol_code"])
+            add("lab", p["t_en"], p["t_zh"], lab_href(n, p["id"]), n, mod, clip(body, 1200), tag=f"L{n}")
+    for i, x in enumerate(QUIZ):
+        if x["cid"] not in M.BY_ID:
+            continue
+        opts = " / ".join(plain(o if isinstance(o, str) else o[0]) for o in x["options"])
+        add("quiz", plain(x["en"]), plain(x["zh"]), f"quiz.html#q-{i}", x["week"], M.WEEKS[x["week"]]["module"],
+            clip(opts + " " + plain(x["exp_en"]) + " " + plain(x["exp_zh"]), 600))
+    data = json.dumps(ix, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return "window.ST_INDEX=" + data + ";\n"
+
+
 # ---------------------------------------------------------------- main
 # ---------------------------------------------------------------- labs & quiz
 def lab_href(n, pid=None):
@@ -599,6 +698,7 @@ def quiz_page():
                          q=bi(inline(x["en"], "en"), inline(x["zh"], "zh")),
                          o=opts, a=x["ans"], e=bi(inline(x["exp_en"], "en"), inline(x["exp_zh"], "zh")),
                          h=href(x["cid"]), t=f'{d["t_en"]} · {d["t_zh"]}'))
+    data.sort(key=lambda x: (x["w"], x["id"]))   # display by week; ids stay stable
     js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     weeks = sorted({x["w"] for x in data})
     chips = "".join(f'<button type="button" data-w="{n}" class="m-{M.WEEKS[n]["module"]}">W{n}</button>' for n in weeks)
@@ -659,6 +759,14 @@ def print_labs(rendered):
 
 
 CODE = {}
+LAB_REFS = defaultdict(list)    # concept id -> [(lab n, part)]
+QUIZ_REFS = defaultdict(list)   # concept id -> [quiz index]
+for _n in sorted(LABS):
+    for _p in LABS[_n]["parts"]:
+        for _s in _p["see"]:
+            LAB_REFS[_s].append((_n, _p))
+for _i, _x in enumerate(QUIZ):
+    QUIZ_REFS[_x["cid"]].append(_i)
 
 
 def assign_codes():
@@ -777,6 +885,10 @@ def main():
         sys.exit(1)
     for name, text in pages.items():
         (OUT / name).write_text(text, encoding="utf-8")
+    ix = search_index()
+    (OUT / "assets" / "search-index.js").write_text(ix, encoding="utf-8")
+    n_ix = ix.count('{"k":')
+    print(f"search index: {n_ix} entries, {len(ix.encode()) // 1024} KB")
     print(f"ok: {len(pages)} pages, {len(M.CONCEPTS)} concepts, {len(M.CMDS)} commands, "
           f"{sum(len(v) for v in REFS.values())} cross-links")
 

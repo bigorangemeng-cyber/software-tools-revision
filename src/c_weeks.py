@@ -42,6 +42,7 @@ week(1, "unix", "System administration", "系统管理",
 - Vagrant: `up / ssh / halt / destroy`; `/shared` synced folder; provisioning.
 - FHS: `/bin /sbin /usr /etc /lib /home /root /tmp /var /dev /proc /sys /opt`.
 - `apt update` (refresh index) vs `apt upgrade` (install newer versions); `sudo`; root = uid 0.
+- `sudo CMD` asks **your** password; `su USER` asks **USER's**; `exit` returns. `ll` is only an alias (commented out in Debian's `~/.bashrc`); `type NAME`.
 - DAC: owner/group/other × rwx; octal (`7=rwx 5=r-x 0=---`); directory r vs x; setuid/setgid/sticky.
 - `systemctl status/start/enable --now`; `journalctl -u … --since … --boot`; `dmesg`.
 """,
@@ -53,6 +54,7 @@ week(1, "unix", "System administration", "系统管理",
 - Vagrant：`up / ssh / halt / destroy`；共享目录 `/shared`；provision 预装。
 - FHS 目录：`/bin /sbin /usr /etc /lib /home /root /tmp /var /dev /proc /sys /opt`。
 - `apt update`（刷新索引）≠ `apt upgrade`（升级已装包）；`sudo`；root 的 uid 为 0。
+- `sudo 命令` 输入**自己的**密码；`su 用户` 输入**对方的**密码；`exit` 返回。`ll` 只是别名（Debian 的 `~/.bashrc` 里默认注释掉了）；用 `type 名字` 查看。
 - 自主访问控制：属主/属组/其他 × rwx；八进制（`7=rwx 5=r-x 0=---`）；目录的 r 与 x；setuid/setgid/sticky。
 - `systemctl status/start/enable --now`；`journalctl -u … --since … --boot`；`dmesg`。
 """)
@@ -68,7 +70,7 @@ week(2, "unix", "POSIX fundamentals: the shell", "POSIX 基础：Shell",
 - fd 0/1/2; `|` `>` `>>` `<` `2>` `2>&1` `<<<` `<<EOF`; `diff tmp <(ls -l)`.
 - Filters: `cat head tail sort uniq wc tr cut`; `uniq` only removes *adjacent* duplicates → `sort | uniq`.
 - Scripts: `#!/bin/sh` / `#!/usr/bin/env bash`, `chmod +x`, `$0 $1 $# $@ $?`, `test`/`[ ]`/`[[ ]]`, `&&` `||`.
-- `set -e -u -o pipefail`; PATH lookup = first match wins; never put `.` on PATH.
+- `set -e -u -o pipefail`; `-u` misses empty strings → `"${VAR:?}"` (Steam `rm -rf "$STEAMROOT/"*`); `cmd || exit $?`. PATH lookup = first match wins; never put `.` on PATH.
 - Jobs: `&`, Ctrl-Z, `fg`, `bg`, `jobs`, `wait`, Ctrl-C, Ctrl-D, `kill`.
 - Permission rules: need x on every directory of the path; setuid (`chmod u+s`, `-rwsr-xr-x`); `visudo`.
 """,
@@ -79,7 +81,7 @@ week(2, "unix", "POSIX fundamentals: the shell", "POSIX 基础：Shell",
 - 文件描述符 0/1/2；`|` `>` `>>` `<` `2>` `2>&1` `<<<` `<<EOF`；`diff tmp <(ls -l)`。
 - 过滤器：`cat head tail sort uniq wc tr cut`；`uniq` 只去掉**相邻**重复行 → 先 `sort` 再 `uniq`。
 - 脚本：`#!/bin/sh` / `#!/usr/bin/env bash`，`chmod +x`，`$0 $1 $# $@ $?`，`test`/`[ ]`/`[[ ]]`，`&&` `||`。
-- `set -e -u -o pipefail`；PATH 查找取第一个匹配；不要把 `.` 加进 PATH。
+- `set -e -u -o pipefail`；`-u` 抓不到空字符串 → 用 `"${VAR:?}"`（Steam 的 `rm -rf "$STEAMROOT/"*` 事故）；`命令 || exit $?`。PATH 查找取第一个匹配；不要把 `.` 加进 PATH。
 - 作业：`&`、Ctrl-Z、`fg`、`bg`、`jobs`、`wait`、Ctrl-C、Ctrl-D、`kill`。
 - 权限：路径上每一级目录都要有 x；setuid（`chmod u+s` → `-rwsr-xr-x`）；用 `visudo` 改 sudoers。
 """)
@@ -91,7 +93,8 @@ week(3, "unix", "Regular expressions", "正则表达式",
      recap_en="""
 - `.` any char, `^` start, `$` end, `[abc]`, `[^abc]`, `[a-z0-9]`, `[[:alpha:]]`.
 - BRE: `\\( \\)` group, `\\1` backref, `*` 0+, `\\+` 1+, `\\?` 0/1, `\\{n,m\\}`. ERE (`grep -E`, `sed -E`) drops the backslashes.
-- Matching is left-to-right with backtracking and **greedy**.
+- Matching is left-to-right with backtracking and **greedy**; the **leftmost** match wins, even an empty one: `echo "bbb aaa" | sed 's/a*/X/'` → `Xbbb aaa`.
+- Lookaround `(?=…)` `(?<=…)` exists only in Perl/PCRE (`grep -P`), not in `grep`/`grep -E`/`sed`.
 - `grep -i -v -o -c -w -R -E -P`; `grep -c` counts lines, `grep -o … | wc -l` counts matches.
 - `sed 's/re/rep/g'`, `&`, `\\1`, `-n` + `p`, `-i` in place, `y/abc/xyz/`.
 - `awk -F, '/re/ { … } END { … }'`, `$0 $1 NF`, `$2 ~ /re/`.
@@ -99,7 +102,8 @@ week(3, "unix", "Regular expressions", "正则表达式",
      recap_zh="""
 - `.` 任意字符，`^` 行首，`$` 行尾，`[abc]`、`[^abc]`、`[a-z0-9]`、`[[:alpha:]]`。
 - BRE：`\\( \\)` 分组，`\\1` 反向引用，`*` 0 次以上，`\\+` 1 次以上，`\\?` 0 或 1 次，`\\{n,m\\}`。ERE（`grep -E`、`sed -E`）去掉反斜杠。
-- 从左到右匹配、可回溯，并且是**贪婪**的。
+- 从左到右匹配、可回溯，并且是**贪婪**的；**最左**的匹配优先，哪怕是空串：`echo "bbb aaa" | sed 's/a*/X/'` → `Xbbb aaa`。
+- 环视 `(?=…)` `(?<=…)` 只有 Perl/PCRE（`grep -P`）支持，`grep`/`grep -E`/`sed` 都不支持。
 - `grep -i -v -o -c -w -R -E -P`；`grep -c` 数的是行，`grep -o … | wc -l` 数的是匹配次数。
 - `sed 's/re/rep/g'`、`&`、`\\1`、`-n` 配合 `p`、`-i` 原地修改、`y/abc/xyz/`。
 - `awk -F, '/re/ { … } END { … }'`、`$0 $1 NF`、`$2 ~ /re/`。

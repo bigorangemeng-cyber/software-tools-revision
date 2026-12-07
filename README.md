@@ -10,7 +10,7 @@
 [![Quiz](https://img.shields.io/badge/自测题库-Quiz-5b45c4?style=for-the-badge)](https://bigorangemeng-cyber.github.io/software-tools-revision/quiz.html)
 [![Print pack](https://img.shields.io/badge/复习资料打印包-Print_pack-c42a55?style=for-the-badge)](https://bigorangemeng-cyber.github.io/software-tools-revision/print.html)
 
-`155` concepts · `152` commands · `10` labs with solutions · `52` practice questions · `447` cross-links · zero dependencies
+`159` concepts · `158` commands · `10` labs with solutions · `71` practice questions · `Ctrl K` search · zero dependencies
 
 作者 Author: **Xuanyu Meng** · [bigorangemeng-cyber](https://github.com/bigorangemeng-cyber)
 
@@ -30,12 +30,13 @@ A structured, cross-linked set of revision notes for the first term of *Software
 |---|---|---|
 | 🧠 | **交互式思维导图**：课程 → 模块 → 讲 → 小节 → 知识点，可折叠、缩放、拖动，点击直达笔记 | Interactive mind map of the whole unit, collapsible and zoomable, every leaf links to its note |
 | ❓ | **每讲一个核心问题 + 逻辑链**：说明每一节解决什么、为什么接在上一节之后 | One core question per lecture and a logic chain linking its sections |
+| 🔍 | **Ctrl K 全站搜索**：任意页面按 `Ctrl K`（Mac 为 `⌘K`）或 `/`，中英文同时搜知识点、命令、实验步骤和自测题；方向键选择、回车跳转，`w6` 只搜第 6 讲，Tab 切换类别 | Press `Ctrl K` (`⌘K`) or `/` anywhere: one box searches notes, commands, lab steps and questions in English and Chinese; arrow keys + Enter, `w6` limits to week 6, Tab switches category |
 | 🔗 | **概念互链**：正文内链接、“相关”与自动生成的“被引用”反向链接 | Inline links, see-also and auto-generated *referenced by* backlinks |
 | 🧵 | **8 条知识主线**：如权限（W1 rwx → W2 setuid → W10 Datalog 访问控制）、安全、Git 时间旅行 | 8 threads that follow one idea across weeks |
 | 🌐 | **中文 / 对照 / EN 一键切换**，英文术语始终保留（考试是英文） | Chinese / side-by-side / English switch; English terms always visible |
 | 📖 | **术语表 + 命令速查**，中英文都可筛选 | Filterable glossary and command cheatsheet |
-| 🧪 | **实验板块**：每个实验的目标、步骤、考点、易错点和参考答案（默认折叠）；SQL 答案在实验数据库上运行验证，Datalog 规则用求值器验证 | Labs board: goal, steps, exam points, pitfalls and collapsed reference solutions (SQL run on the real lab databases, Datalog rules checked) |
-| ✅ | **自测题库**：52 道原创四选一题（仿 TB1 考卷），附解析与笔记链接；32 题限时模拟考试；自动错题本 | 52 original exam-style questions with explanations, a 32-question timed mock exam and a review list |
+| 🧪 | **实验板块**：每个实验的目标、步骤、考点、易错点和参考答案（默认折叠）；SQL 答案在实验数据库上运行验证，Datalog 规则用求值器验证。每条笔记底部列出练习它的实验步骤和自测题 | Labs board: goal, steps, exam points, pitfalls and collapsed reference solutions (SQL run on the real lab databases, Datalog rules checked). Every note lists the lab steps and practice questions that use it |
+| ✅ | **自测题库**：71 道原创四选一题（仿 TB1 考卷），附解析与笔记链接；32 题限时模拟考试；自动错题本 | 71 original exam-style questions with explanations, a 32-question timed mock exam and a review list |
 | 🖨️ | **复习资料打印包**：考点速记、命令速查、全部笔记（带编号）、A–Z 索引，A4 排版，附现成 PDF | Revision print pack for A4 printing, with a ready-made PDF |
 | 📱 | 手机、深色模式、打印均已适配 | Works on mobile, dark mode and print |
 

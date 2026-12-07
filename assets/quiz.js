@@ -23,6 +23,7 @@
     var el = document.createElement('article');
     el.className = 'qcard m-' + q.m;
     el.dataset.id = q.id;
+    if (mode === 'practice') el.id = 'q-' + q.id;
     var opts = q.o.map(function (o, i) {
       return '<button type="button" class="qopt" data-i="' + i + '"><b>' + L[i] + '</b><span>' + o + '</span></button>';
     }).join('');
@@ -169,4 +170,16 @@
   });
   document.addEventListener('langchange', score);
   renderPractice();
+  // deep link from the Ctrl+K search: quiz.html#q-12
+  function jump() {
+    var m = /^#q-(\d+)$/.exec(location.hash);
+    if (!m) return;
+    if (filter !== 'all') { filter = 'all'; renderPractice(); }
+    var el = document.getElementById('q-' + m[1]);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  jump();
+  window.addEventListener('hashchange', jump);
 })();

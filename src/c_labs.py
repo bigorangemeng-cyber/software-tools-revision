@@ -137,7 +137,7 @@ part("l1-admin", "Debian administration", "Debian 系统管理",
 - 浏览目录树：`ls /bin`、`which ls`、`ls -l /bin`（首字符 `l` = 符号链接）、`cat /etc/apt/sources.list`。
 - 编辑器：已装 `nano`、`vim`；`sudo apt install emacs-nox`（别装 `emacs`，会带上整套图形界面）；可试 `mc`（mcedit）、`tilde`、`micro`；`apt info 包名`；不喜欢的用 `sudo apt remove` 删掉。
 - 把常用软件写进 Vagrantfile 的 provision 块，然后 `vagrant destroy` / `up` 检查是否自动装好。
-""", see=["fhs", "package-manager", "editors"])
+""", see=["fhs", "package-manager", "editors", "aliases"])
 
 # ======================================================================  L2
 lab(2, "Shell stuff: expansion, permissions, scripts, pipes", "实验 2：Shell 展开、权限、脚本与管道",
@@ -235,7 +235,7 @@ nano ~/private/secret.txt
 - nigel 能列出 brian 的家目录并读 `readme.txt`，但不能新建文件或修改它；vagrant 得到 “Permission denied”（但可以用 `sudo` 绕过一切）。
 - nigel 能看到 `private` 这个名字，但不能 `cd` 进去，即使知道完整路径也读不了 `secret.txt`——路径上每级目录都需要 `x`。
 - `readme.txt` 和 `secret.txt` 的属组不同，因为 `chgrp -R` 执行时 `secret.txt` 还不存在；新文件取 brian 的主组。
-""", see=["permissions-lab", "path-permission", "unix-dac"])
+""", see=["permissions-lab", "path-permission", "unix-dac", "su-sudo"])
 part("l2-setuid", "setuid and sudo", "setuid 与 sudo",
      en=r"""
 - brian compiles `message-brian.c`, `chmod u+s message-brian` → `-rwsr-xr-x`; nigel runs it → `messages.txt` written as brian.
@@ -258,7 +258,7 @@ part("l2-strict", "Strict mode and pipefail", "严格模式与 pipefail",
      zh=r"想一个管道例子：前面的命令失败了，最后一个命令却成功了。",
      sol_en=r"`grep pattern missing.txt | sort` or `cat nofile | wc -l` (prints 0): `sort`/`wc` succeed, so the pipeline returns 0. With `set -o pipefail` it returns grep's/cat's failure. Counter-example from the sheet: `cat FILE | grep STRING` already fails if grep finds nothing.",
      sol_zh=r"`grep pattern missing.txt | sort` 或 `cat nofile | wc -l`（打印 0）：`sort`/`wc` 成功，于是整个管道返回 0。加 `set -o pipefail` 后返回 grep/cat 的失败。讲义里的反例：`cat FILE | grep STRING` 在 grep 没找到时本来就会失败。",
-     see=["strict-mode"])
+     see=["strict-mode", "control-flow"])
 part("l2-words", "Word list exercises (pipes)", "单词表练习（管道）",
      en=r"Using `/usr/share/dict/words`: first word, last word, number of words, the 6171st word, the first five of the last 100, the last ten in reverse order.",
      zh=r"用 `/usr/share/dict/words`：第一个词、最后一个词、单词总数、第 6171 个词、最后 100 个里的前 5 个、最后 10 个倒序。",
@@ -324,7 +324,7 @@ grep '^..$' words | tail -n 15
 grep '^[^aeiou]\{3\}$' words      # course key also excludes y: [^aoeuiy]
 grep '^..e.ded$' words
 grep -i '^p\(.*a\)\{4,\}' words   # or: grep -i '^p.*a.*a.*a.*a'
-""", see=["grep", "bracket-expr", "regex-quantifiers", "regex-groups"])
+""", see=["grep", "bracket-expr", "regex-quantifiers", "regex-groups", "empty-match"])
 part("l3-sed", "Sed exercises", "sed 练习",
      en=r"day→week on words ending 'ay'; words starting with s → 'sway'; duplicate 'day' after a space; 'Xday' → 'Xday or Xweek'; flip 'someday' → 'day (some)'; what does `g` do?",
      zh=r"对以 ay 结尾的词把 day 改成 week；以 s 开头的词改成 'sway'；在含 day 的行后面再重复一个 day；'Xday' → 'Xday or Xweek'；把 'someday' 翻成 'day (some)'；`g` 的作用是什么？",

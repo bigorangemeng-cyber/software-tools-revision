@@ -133,6 +133,31 @@ c("man", "The manual: man & apropos", "手册：man 与 apropos", exam=True,
 """,
   see=["git-docs", "users-groups", "gdb"])
 
+c("aliases", "Aliases & type: why ll is not found", "别名与 type：为什么找不到 ll",
+  en=r"""
+- An **alias** is a shell shortcut for a longer command: after `alias ll='ls -l'`, typing `ll` runs `ls -l`.
+- `ll` is **not a program**; it exists only if a startup file defines it. Ubuntu's default `~/.bashrc` turns it on; Debian's (the lab VM) ships the line **commented out** (`#alias ll='ls -l'`), so you get `ll: command not found`.
+- Fix: remove the `#` in `~/.bashrc` (or add your own line), then reload with `source ~/.bashrc` ([[startup-files]]).
+- `type NAME` says what a name is: alias, shell builtin (`cd`), function, or a file found on the [[path|PATH]]. `alias` lists all aliases, `unalias ll` removes one, `\ls` bypasses an alias once.
+- Aliases are for **interactive** shells. A script run as `bash script.sh` does not expand them (`ll: command not found`, exit status 127), so scripts use the full command or a [[shell-functions|function]].
+""",
+  zh=r"""
+- **别名**（alias）是 shell 里给长命令起的简写：执行 `alias ll='ls -l'` 后，输入 `ll` 就会运行 `ls -l`。
+- `ll` **不是一个程序**，只有启动文件定义了它才存在。Ubuntu 默认的 `~/.bashrc` 启用了它；Debian（实验用的虚拟机）里这一行是**被注释掉的**（`#alias ll='ls -l'`），所以会提示 `ll: command not found`。
+- 解决：去掉 `~/.bashrc` 里那一行的 `#`（或自己加一行），再用 `source ~/.bashrc` 重新加载（[[startup-files]]）。
+- `type 名字` 告诉你它是什么：别名、shell 内建命令（如 `cd`）、函数，还是在 [[path|PATH]] 中找到的文件。`alias` 列出所有别名，`unalias ll` 删除别名，`\ls` 临时绕过别名。
+- 别名只用于**交互式** shell。用 `bash script.sh` 运行的脚本不会展开别名（报 `ll: command not found`，退出码 127），所以脚本里要写完整命令，或者用[[shell-functions|函数]]。
+""",
+  code=r"""
+$ alias ll='ls -l'
+$ type ll
+ll is aliased to `ls -l'
+$ type cd
+cd is a shell builtin
+$ grep -n "alias ll" ~/.bashrc     # Debian default: #alias ll='ls -l'
+""",
+  see=["startup-files", "path", "shell-functions", "shell"])
+
 c("posix", "POSIX & portability", "POSIX 与可移植性",
   en=r"""
 - **POSIX**: the standard describing how a UNIX-like system (shell, utilities, C API) should behave. Few systems follow it precisely; most vary a little, some a lot.
@@ -456,6 +481,35 @@ c("sudo-root", "root & sudo", "root 与 sudo", exam=True,
 - `!!` = 上一条命令（`sudo !!`）。
 """,
   see=["users-groups", "special-bits", "sudoers"])
+
+c("su-sudo", "su vs sudo: acting as another user", "su 与 sudo：以其他用户身份操作", exam=True,
+  en=r"""
+| Command | You become | Password asked |
+|---|---|---|
+| `sudo CMD` | root, for this one command | **your own** (you must be allowed in [[sudoers]]) |
+| `sudo -i` (or `sudo su`) | root, in a shell | your own |
+| `sudo -u USER CMD` | USER, for one command | your own |
+| `su USER` | USER, in a shell | **USER's** password |
+| `su` (no name) | root, in a shell | root's password |
+- `exit` (or Ctrl-D) leaves the shell that `su`/`sudo -i` opened and returns you to your previous user. `whoami` and `id` show who you are now.
+- `su - USER` (also `su -l`) starts a **login** shell: you get USER's environment and land in their home directory. Plain `su USER` keeps much of your current environment.
+- If root has no usable password, plain `su` cannot work; use `sudo` instead. Root can `su` to anyone without a password, which is why `sudo su USER` works.
+- Lab 2: `sudo adduser brian` / `sudo adduser nigel`, then `su brian` and `su nigel` to test what each user may read, write and run ([[permissions-lab]]). `sudo usermod -aG GROUP USER` adds a group; it takes effect at the user's next login.
+""",
+  zh=r"""
+| 命令 | 变成谁 | 要输入谁的密码 |
+|---|---|---|
+| `sudo 命令` | root，只执行这一条命令 | **你自己的**（你必须在 [[sudoers]] 里被允许） |
+| `sudo -i`（或 `sudo su`） | root，进入一个 shell | 你自己的 |
+| `sudo -u 用户 命令` | 该用户，只执行一条命令 | 你自己的 |
+| `su 用户` | 该用户，进入一个 shell | **该用户的**密码 |
+| `su`（不写名字） | root，进入一个 shell | root 的密码 |
+- `exit`（或 Ctrl-D）退出 `su`/`sudo -i` 打开的 shell，回到之前的用户。`whoami` 和 `id` 显示你当前是谁。
+- `su - 用户`（也写作 `su -l`）启动**登录** shell：使用该用户的环境变量，并进入他的家目录。只写 `su 用户` 会保留你当前的大部分环境。
+- 如果 root 没有可用的密码，单独的 `su` 就用不了，改用 `sudo`。root 切换到任何用户都不需要密码，所以 `sudo su 用户` 可行。
+- 实验 2：先 `sudo adduser brian`、`sudo adduser nigel`，再用 `su brian`、`su nigel` 检查每个用户能读、写、执行什么（[[permissions-lab]]）。`sudo usermod -aG 组 用户` 把用户加入组，下次登录时生效。
+""",
+  see=["sudo-root", "sudoers", "users-groups", "permissions-lab"])
 
 c("editors", "Console text editors", "终端文本编辑器",
   en=r"""
@@ -983,6 +1037,7 @@ c("control-flow", "Loops, tests & exit status", "循环、条件与退出状态"
 - `if` runs a command and branches on its status: `if test "$x" -gt 3; then …; fi`. `[ … ]` is the same as `test`; `[[ … ]]` is a bash builtin with nicer rules.
 - Tests: `-gt -lt -eq -ne` numbers; `=` `!=` strings; `-z` empty string; `-f` file exists; `-d` directory; `!` not.
 - `a && b` run b only if a succeeded; `a || b` run b only if a failed (`cmd || echo "This has all gone wrong!"`).
+- `cmd || exit $?` stops the script with cmd's own exit status when it fails (in `exit $?`, `$?` is still cmd's status). `set -e` behaves as if every command had this ([[strict-mode]]).
 """,
   zh=r"""
 - 循环和条件是语法古怪的 **shell 内建命令**：`for v in 1 2 3; do …; done`、`for v in $(seq 1 3)`、`while …; do …; done`、`case "$1" in a) …;; *) …;; esac`。
@@ -990,6 +1045,7 @@ c("control-flow", "Loops, tests & exit status", "循环、条件与退出状态"
 - `if` 执行一个命令并根据其状态分支：`if test "$x" -gt 3; then …; fi`。`[ … ]` 等同 `test`；`[[ … ]]` 是 bash 内建，规则更友好。
 - 判断：数字 `-gt -lt -eq -ne`；字符串 `=` `!=`；`-z` 空串；`-f` 文件存在；`-d` 是目录；`!` 取反。
 - `a && b` a 成功才执行 b；`a || b` a 失败才执行 b（`cmd || echo "This has all gone wrong!"`）。
+- `命令 || exit $?`：命令失败时，用它自己的退出码结束脚本（`exit $?` 里的 `$?` 仍是该命令的退出码）。`set -e` 相当于给每条命令都加上这一句（[[strict-mode]]）。
 """,
   code=r"""
 x=5
@@ -1080,6 +1136,7 @@ c("strict-mode", "Strict mode: set -euo pipefail", "严格模式：set -euo pipe
 | `set -e` | exit the script on the first failing command |
 | `set -u` | using an undefined variable is an error (protects `rm -rf "$FOLDER/"`) |
 | `set -o pipefail` | a pipeline fails if **any** command in it fails, not just the last |
+- `set -u` does **not** catch a variable that is set to the **empty string**. A beta of Steam for Linux ran `rm -rf "$STEAMROOT/"*` as root; with `STEAMROOT` empty this became `rm -rf /*` and deleted users' files (Lab 2). Guard with `"${STEAMROOT:?}"`, which stops the script if the variable is unset **or** empty.
 - Like `-Werror` for C. Allow an expected failure explicitly: `cmd || true`, or handle it: `cmd || echo "gone wrong"`.
 - pipefail example: `false | sort` returns 0 without it (sort succeeded); `grep x missing.txt | wc -l` prints 0 and "succeeds".
 """,
@@ -1089,6 +1146,7 @@ c("strict-mode", "Strict mode: set -euo pipefail", "严格模式：set -euo pipe
 | `set -e` | 任何命令失败就退出脚本 |
 | `set -u` | 使用未定义变量即报错（防止 `rm -rf "$FOLDER/"` 酿成大祸） |
 | `set -o pipefail` | 管道中**任一**命令失败则整个管道失败，而不只看最后一个 |
+- `set -u` **抓不到**被设成**空字符串**的变量。Steam for Linux 的一个测试版以 root 身份运行 `rm -rf "$STEAMROOT/"*`；`STEAMROOT` 为空时就变成了 `rm -rf /*`，删掉了用户的文件（实验 2 提到）。可以写成 `"${STEAMROOT:?}"`：变量未设置**或**为空时脚本直接报错退出。
 - 相当于 C 的 `-Werror`。允许的失败要显式写：`cmd || true`，或处理：`cmd || echo "gone wrong"`。
 - pipefail 例子：没有它时 `false | sort` 返回 0（sort 成功了）；`grep x missing.txt | wc -l` 打印 0 并“成功”。
 """,
@@ -1295,6 +1353,33 @@ c("regex-matching", "How a regex is matched", "正则如何匹配",
 """,
   see=["regex-quantifiers", "regex-basics"])
 
+c("empty-match", "Empty matches: why a* matches everywhere", "空匹配：为什么 a* 处处都能匹配", exam=True,
+  en=r"""
+- `*` means **zero or more**, so `a*` can match the **empty string**, at every position of every line.
+- A match is found **leftmost first** (then as long as possible from that point). In `bbb aaa`, position 0 already matches `a*` (empty), so that match wins; the engine never gets to `aaa`.
+| Command | Output | Why |
+|---|---|---|
+| `echo "bbb aaa" \| sed 's/a*/X/'` | `Xbbb aaa` | first match = the empty string before the first `b` |
+| `echo "bbb aaa" \| sed 's/a*/X/g'` | `XbXbXbX X` | `g`: an empty match between the characters; `aaa` is replaced once |
+| `echo "bbb aaa" \| sed 's/aa*/X/'` | `bbb X` | `aa*` needs at least one `a` (ERE: `a+`) |
+| `echo bbb \| grep -c 'a*'` | `1` | every line contains the empty string |
+| `echo "bbb aaa" \| grep -o 'a*'` | `aaa` | `-o` prints only non-empty matches |
+- Lab 3 warns about exactly this: to find words containing `a`, search for `a` (or `aa*`), not `a*`. In the exam, when a starred item could be empty, check position 0 first.
+""",
+  zh=r"""
+- `*` 表示**零个或多个**，所以 `a*` 可以匹配**空字符串**，而且在每一行的每个位置都能匹配。
+- 匹配规则是**最左优先**（在这个位置上再尽量长）。在 `bbb aaa` 里，第 0 个位置（第一个 `b` 前面）就已经能匹配 `a*`（空串），所以这个匹配胜出，引擎根本不会走到 `aaa`。
+| 命令 | 输出 | 原因 |
+|---|---|---|
+| `echo "bbb aaa" \| sed 's/a*/X/'` | `Xbbb aaa` | 第一个匹配是第一个 `b` 前面的空串 |
+| `echo "bbb aaa" \| sed 's/a*/X/g'` | `XbXbXbX X` | 加了 `g`：字符之间的空串都被替换；`aaa` 整体只替换一次 |
+| `echo "bbb aaa" \| sed 's/aa*/X/'` | `bbb X` | `aa*` 至少要一个 `a`（ERE 写作 `a+`） |
+| `echo bbb \| grep -c 'a*'` | `1` | 每一行都含有空串 |
+| `echo "bbb aaa" \| grep -o 'a*'` | `aaa` | `-o` 只打印非空的匹配 |
+- 实验 3 专门提醒了这一点：要找含 `a` 的单词，搜 `a`（或 `aa*`），不要搜 `a*`。考试时遇到可能匹配空串的带 `*` 的模式，先看第 0 个位置。
+""",
+  see=["regex-quantifiers", "regex-matching", "sed", "grep"])
+
 S("syntax", "Syntax (POSIX basic)", "语法（POSIX 基本）")
 c("regex-basics", "Characters, . ^ $", "字符、. ^ $", exam=True,
   en=r"""
@@ -1389,6 +1474,39 @@ grep -i '\(.\)\1' /usr/share/dict/words | wc -l      # 50988
 grep -ic '\(\(.\)\2.*\)\{3\}' /usr/share/dict/words  # 170
 """,
   see=["regex-quantifiers", "sed"])
+
+c("lookaround", "Lookaround (Perl / PCRE only)", "环视（仅 Perl / PCRE）",
+  en=r"""
+- A **lookaround** checks what is next to the current position **without consuming it**. Like `^` and `$`, it is an assertion: it matches a position, not characters.
+| Syntax | Name | Means |
+|---|---|---|
+| `X(?=Y)` | lookahead | X, if followed by Y |
+| `X(?!Y)` | negative lookahead | X, if **not** followed by Y |
+| `(?<=Y)X` | lookbehind | X, if preceded by Y |
+| `(?<!Y)X` | negative lookbehind | X, if not preceded by Y |
+- **Not part of POSIX** BRE or ERE: `grep`, `grep -E` and `sed` warn or fail on `(?=`. Use `grep -P` (GNU grep) or `perl` ([[regex-flavours]]).
+- Most useful with `grep -o`: print only the part you want and leave out the context around it.
+- With POSIX tools you get the same effect by capturing the part you want with `\( \)` and keeping only `\1` in a `sed` replacement ([[regex-groups]]).
+""",
+  zh=r"""
+- **环视**（lookaround）检查当前位置旁边是什么，但**不消耗字符**。和 `^`、`$` 一样，它是一种断言：匹配的是位置，而不是字符。
+| 写法 | 名称 | 含义 |
+|---|---|---|
+| `X(?=Y)` | 正向先行断言 | X，且后面紧跟 Y |
+| `X(?!Y)` | 负向先行断言 | X，且后面**不是** Y |
+| `(?<=Y)X` | 正向后行断言 | X，且前面是 Y |
+| `(?<!Y)X` | 负向后行断言 | X，且前面不是 Y |
+- **POSIX 的 BRE 和 ERE 里都没有**：`grep`、`grep -E` 和 `sed` 遇到 `(?=` 会警告或报错。要用 `grep -P`（GNU grep）或 `perl`（[[regex-flavours]]）。
+- 和 `grep -o` 搭配最有用：只打印你要的那一段，不带上下文。
+- 只用 POSIX 工具时，可以用 `\( \)` 捕获想要的部分，在 `sed` 替换里只保留 `\1`，效果相同（[[regex-groups]]）。
+""",
+  code=r"""
+echo 'price $42 and 7' | grep -oP '(?<=\$)[0-9]+'    # 42
+echo 'ab12cd' | grep -oP '[a-z]+(?=[0-9])'           # ab
+echo 'foo.c foo.h' | grep -oP 'foo(?!\.c)\.\w'       # foo.h
+echo 'price $42' | sed 's/.*\$\([0-9]*\).*/\1/'      # 42  (POSIX: capture instead)
+""",
+  see=["regex-flavours", "regex-groups", "grep"])
 
 S("grep", "grep: search", "grep：搜索")
 c("grep", "grep", "grep 搜索", exam=True,
@@ -1540,5 +1658,22 @@ for n, e, z, k in [
     ("shellcheck script.sh", "lint a shell script", "检查 shell 脚本", "shell-script"),
     ("cmd > /dev/null 2>&1", "discard all output", "丢弃所有输出", "redirection"),
     ("rm ./-f  (or rm -- -f)", "file names starting with -", "以 - 开头的文件名", "redirection"),
+]:
+    cmd(n, e, z, k)
+
+
+W(1)
+for n, e, z, k in [
+    ("alias ll='ls -l'; unalias ll", "define / remove an alias", "定义 / 删除别名", "aliases"),
+    ("type NAME", "is it an alias, builtin, function or file?", "查看名字是别名、内建、函数还是文件", "aliases"),
+    ("su USER; su - USER", "switch user (asks USER's password); - = login shell", "切换用户（输入对方密码）；- 表示登录 shell", "su-sudo"),
+    ("sudo -i; sudo -u USER CMD", "root shell / run one command as USER", "root shell / 以某用户身份执行一条命令", "su-sudo"),
+    ("whoami; id", "who am I now? uid, gid, groups", "我现在是谁？uid、gid、所属组", "su-sudo"),
+]:
+    cmd(n, e, z, k)
+
+W(3)
+for n, e, z, k in [
+    ("grep -oP '(?<=\\$)[0-9]+'", "Perl regex with lookbehind; -o prints the match only", "Perl 正则 + 后行断言；-o 只打印匹配部分", "lookaround"),
 ]:
     cmd(n, e, z, k)
